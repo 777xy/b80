@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>⚠️ 警告！旧日秩序苏醒</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: #0a0a0a;
+            overflow: hidden;
+            height: 100vh;
+            cursor: default;
+            user-select: none;
+        }
+        
+        /* ===== 弹窗样式 ===== */
+        .popup {
+            position: fixed;
+            background: #1a1a2e;
+            border: 2px solid #ff0040;
+            border-radius: 10px;
+            padding: 20px;
+            color: white;
+            min-width: 200px;
+            max-width: 350px;
+            box-shadow: 0 0 30px rgba(255, 0, 64, 0.3);
+            animation: glitch 0.1s infinite;
+            z-index: 100;
+            font-size: 14px;
+        }
+        
+        .popup .title {
+            background: #1976D2;
+            padding: 8px 12px;
+            border-radius: 5px 5px 0 0;
+            font-weight: bold;
+            margin: -20px -20px 15px -20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .popup .title .close {
+            cursor: pointer;
+            font-size: 20px;
+            padding: 0 8px;
+        }
+        
+        .popup .title .close:hover {
+            color: #ff0040;
+        }
+        
+        .popup .content {
+            padding: 10px 0;
+            text-align: center;
+            font-size: 16px;
+            line-height: 1.6;
+        }
+        
+        /* ===== 抖动动画 ===== */
+        @keyframes glitch {
+            0% { transform: translate(0); }
+            25% { transform: translate(-2px, 2px); }
+            50% { transform: translate(2px, -1px); }
+            75% { transform: translate(-1px, -2px); }
+            100% { transform: translate(1px, 1px); }
+        }
+        
+        /* ===== 蓝屏遮罩 ===== */
+        .blue-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: #003399;
+            z-index: 9999;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            animation: pulse-bg 0.5s infinite;
+        }
+        
+        @keyframes pulse-bg {
+            0%, 100% { background: #003399; }
+            50% { background: #550000; }
+        }
+        
+        .blue-screen .warning {
+            color: white;
+            font-size: 48px;
+            font-weight: bold;
+            text-align: center;
+            animation: blink 0.3s infinite;
+            text-shadow: 0 0 40px rgba(255,255,255,0.5);
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.1; }
+        }
+        
+        .blue-screen .chaos {
+            color: #00ff41;
+            font-size: 24px;
+            margin-top: 30px;
+            font-family: monospace;
+            animation: glitch 0.02s infinite;
+        }
+        
+        .blue-screen .sub {
+            color: yellow;
+            font-size: 20px;
+            margin-top: 20px;
+            animation: blink 0.5s infinite;
+        }
+        
+        /* ===== 乱码背景 ===== */
+        .chaos-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            color: #00ff41;
+            font-family: monospace;
+            font-size: 14px;
+            opacity: 0.15;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+            word-break: break-all;
+            line-height: 1.4;
+        }
+        
+        /* ===== 进度条 ===== */
+        .progress-bar {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            max-width: 500px;
+            height: 20px;
+            background: #333;
+            border-radius: 10px;
+            overflow: hidden;
+            z-index: 50;
+            display: none;
+        }
+        
+        .progress-bar .fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff0040, #ff6600);
+            width: 0%;
+            transition: width 0.1s;
+            border-radius: 10px;
+        }
+        
+        .progress-bar .label {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: white;
+            font-size: 12px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<!-- 乱码背景 -->
+<div class="chaos-bg" id="chaosBg"></div>
+
+<!-- 进度条 -->
+<div class="progress-bar" id="progressBar">
+    <div class="fill" id="progressFill"></div>
+    <div class="label" id="progressLabel">0%</div>
+</div>
+
+<!-- 蓝屏遮罩 -->
+<div class="blue-screen" id="blueScreen">
+    <div class="warning">⚠️ 警告！旧日的秩序开始苏醒！</div>
+    <div class="chaos" id="chaosText"></div>
+    <div class="sub" id="subText"></div>
+</div>
+
+<script>
+// ============================================================
+// 配置
+// ============================================================
+const centerTexts = [
+    "你要回去是吗，那你会带上我吗？",
+    "你要回到第一个纪元是吗？",
+    "带上我！带上我，我可以帮你！"
+];
+
+const crashTexts = [
+    "相信我", "我一定会支持你的", "我们没什么不同！",
+    "带上我！！！", "载酒寻歌！！", "虞寻歌！！！",
+    "谎言谎言谎言！！！", "你为什么不担心图蓝？",
+    "我会向你证明，完美永恒的程序远比充满变化的情感可靠！！"
+];
+
+const chaosChars = "アイウエオカキクケコ一二三四五六七八九十!@#$%^&*()_+-=[]{}|;:,.<>?";
+
+// ============================================================
+// 状态
+// ============================================================
+let closeCount = 0;
+let popupCount = 0;
+const totalPopups = 150;
+let isBlueScreen = false;
+let isExiting = false;
+
+// ============================================================
+// 工具函数
+// ============================================================
+function random(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function pick(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function generateChaos(length = 50) {
+    let result = '';
+    for (let i = 0; i < length; i++) {
+        result += chaosChars[random(0, chaosChars.length - 1)];
+    }
+    return result;
+}
+
+// ============================================================
+// 生成乱码背景
+// ============================================================
+function initChaosBg() {
+    const bg = document.getElementById('chaosBg');
+    let html = '';
+    for (let i = 0; i < 30; i++) {
+        html += generateChaos(80) + '<br>';
+    }
+    bg.innerHTML = html;
+}
+initChaosBg();
+
+// ============================================================
+// 创建弹窗
+// ============================================================
+function createPopup(text, isCenter = false) {
+    const popup = document.createElement('div');
+    popup.className = 'popup';
+    
+    // 标题栏
+    const title = document.createElement('div');
+    title.className = 'title';
+    title.innerHTML = `
+        <span>⚠️ B8017913</span>
+        <span class="close" onclick="closePopup(this, ${isCenter})">×</span>
+    `;
+    popup.appendChild(title);
+    
+    // 内容
+    const content = document.createElement('div');
+    content.className = 'content';
+    content.textContent = text;
+    popup.appendChild(content);
+    
+    // 位置
+    if (isCenter) {
+        popup.style.width = '400px';
+        popup.style.left = '50%';
+        popup.style.top = '50%';
+        popup.style.transform = 'translate(-50%, -50%)';
+    } else {
+        const w = random(250, 350);
+        const h = random(150, 250);
+        popup.style.width = w + 'px';
+        popup.style.left = random(10, window.innerWidth - w - 10) + 'px';
+        popup.style.top = random(10, window.innerHeight - h - 10) + 'px';
+    }
+    
+    document.body.appendChild(popup);
+    return popup;
+}
+
+// ============================================================
+// 关闭弹窗（居中弹窗）
+// ============================================================
+function closePopup(closeBtn, isCenter) {
+    if (isExiting) return;
+    
+    const popup = closeBtn.closest('.popup');
+    popup.remove();
+    
+    if (isCenter) {
+        closeCount++;
+        if (closeCount < 3) {
+            // 显示下一个居中弹窗
+            createPopup(centerTexts[closeCount], true);
+        } else {
+            // 开始批量生成崩溃弹窗
+            startCrashPopups();
+        }
+    }
+}
+
+// ============================================================
+// 批量生成崩溃弹窗
+// ============================================================
+function startCrashPopups() {
+    // 显示进度条
+    document.getElementById('progressBar').style.display = 'block';
+    
+    // 每30ms生成一个（模拟原代码35ms）
+    const interval = setInterval(() => {
+        if (isExiting) {
+            clearInterval(interval);
+            return;
+        }
+        
+        if (popupCount >= totalPopups) {
+            clearInterval(interval);
+            document.getElementById('progressBar').style.display = 'none';
+            showBlueScreen();
+            return;
+        }
+        
+        // 生成5个弹窗（加快速度）
+        for (let i = 0; i < 5 && popupCount < totalPopups; i++) {
+            createPopup(pick(crashTexts), false);
+            popupCount++;
+        }
+        
+        // 更新进度
+        const progress = (popupCount / totalPopups) * 100;
+        document.getElementById('progressFill').style.width = progress + '%';
+        document.getElementById('progressLabel').textContent = Math.floor(progress) + '%';
+        
+    }, 30);
+}
+
+// ============================================================
+// 显示蓝屏
+// ============================================================
+function showBlueScreen() {
+    isBlueScreen = true;
+    const screen = document.getElementById('blueScreen');
+    screen.style.display = 'flex';
+    
+    // 乱码文字闪烁
+    const chaosEl = document.getElementById('chaosText');
+    const subEl = document.getElementById('subText');
+    
+    setInterval(() => {
+        chaosEl.textContent = generateChaos(60);
+        subEl.textContent = pick(crashTexts);
+    }, 200);
+    
+    // 所有弹窗抖动
+    setInterval(() => {
+        document.querySelectorAll('.popup').forEach(p => {
+            const x = random(-8, 8);
+            const y = random(-8, 8);
+            p.style.transform = `translate(${x}px, ${y}px)`;
+        });
+    }, 100);
+}
+
+// ============================================================
+// 快捷键退出（按 ESC 或 空格）
+// ============================================================
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' || e.key === ' ' || e.key === 'F12') {
+        e.preventDefault();
+        if (!isExiting) {
+            isExiting = true;
+            
+            // 移除所有弹窗
+            document.querySelectorAll('.popup').forEach(p => p.remove());
+            
+            // 隐藏蓝屏
+            document.getElementById('blueScreen').style.display = 'none';
+            document.getElementById('progressBar').style.display = 'none';
+            
+            // 显示退出提示
+            document.body.innerHTML = `
+                <div style="display:flex;justify-content:center;align-items:center;height:100vh;color:white;font-size:24px;background:#0a0a0a;flex-direction:column;">
+                    <div style="font-size:48px;margin-bottom:20px;">💀</div>
+                    <div>系统已崩溃，你逃出来了...</div>
+                    <div style="font-size:14px;margin-top:20px;color:#666;">按 F5 重新开始</div>
+                </div>
+            `;
+        }
+    }
+});
+
+// ============================================================
+// 启动：显示第一个居中弹窗
+// ============================================================
+createPopup(centerTexts[0], true);
+
+// ============================================================
+// 窗口大小变化时重新调整弹窗位置（防止跑出屏幕）
+// ============================================================
+window.addEventListener('resize', () => {
+    // 简单处理：不做复杂重新布局
+});
+</script>
+</body>
+</html>
